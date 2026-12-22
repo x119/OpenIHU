@@ -1,4 +1,5 @@
 *.o
+*.d
 *.exe
 *.vbf
 samples/hello-qml/pkg/ManifestFile.ini

@@ -93,4 +93,10 @@ typedef char GLchar;
 #define GL_RENDERBUFFER 0x8D41
 #define GL_COLOR_ATTACHMENT0 0x8CE0
 #define GL_FRAMEBUFFER_COMPLETE 0x8CD5
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "imports_gles2.h"
+#ifdef __cplusplus
+}
+#endif

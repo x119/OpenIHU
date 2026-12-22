@@ -7,9 +7,9 @@ Output: <lib>/<name>.lib per DLL and <lib>/libihu_<base>.a with one thunk per
 symbol, defined under the mangled name itself so C++ calls bind to it (the
 import libs list the names as DATA so they only provide __imp_ symbols).
 """
-import os, subprocess, sys, argparse
+import os, subprocess, sys, tempfile, argparse
 ap = argparse.ArgumentParser(); ap.add_argument('spec'); ap.add_argument('--lib', required=True)
-ap.add_argument('--tmp', default='/tmp/ihu-cxximports'); o = ap.parse_args()
+ap.add_argument('--tmp', help='keep the work files here (default: a private temporary folder)'); o = ap.parse_args()
 base = os.path.splitext(os.path.basename(o.spec))[0]
 groups, cur = {}, None
 for ln in open(o.spec):
@@ -17,7 +17,8 @@ for ln in open(o.spec):
     if not ln or ln.startswith('#'): continue
     if ln.startswith('@dll'): cur = ln.split()[1]; groups[cur] = []; continue
     groups[cur].append(ln)
-os.makedirs(o.lib, exist_ok=True); tmp = os.path.join(o.tmp, base); os.makedirs(tmp, exist_ok=True)
+auto = tempfile.TemporaryDirectory()  # removed on exit
+os.makedirs(o.lib, exist_ok=True); tmp = os.path.join(o.tmp or auto.name, base); os.makedirs(tmp, exist_ok=True)
 libs, objs = [], []
 for dll, names in groups.items():
     d = os.path.join(tmp, dll + '.def')

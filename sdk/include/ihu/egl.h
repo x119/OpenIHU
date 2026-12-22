@@ -32,4 +32,10 @@ typedef HWND EGLNativeWindowType;
 #define EGL_OPENGL_ES2_BIT 0x0004
 #define EGL_OPENGL_ES_API 0x30A0
 #define EGL_CONTEXT_CLIENT_VERSION 0x3098
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "imports_egl.h"
+#ifdef __cplusplus
+}
+#endif

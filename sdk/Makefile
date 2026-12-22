@@ -4,9 +4,13 @@ SPECS := coredll gles2 egl
 
 all: libs runtime samples
 
-libs:
-	@for s in $(SPECS); do $(PY) tools/ihu-genimports.py spec/$$s.spec --inc include/ihu --lib lib; done
-	$(PY) tools/ihu-cxximports.py runtime/qmlhost/qt.imports --lib lib
+libs: $(SPECS:%=lib/libihu_%.a) lib/libihu_qt.a
+
+# the .a is the last file each tool writes
+lib/libihu_%.a: spec/%.spec tools/ihu-genimports.py
+	$(PY) tools/ihu-genimports.py $< --inc include/ihu --lib lib
+lib/libihu_qt.a: runtime/qmlhost/qt.imports tools/ihu-cxximports.py
+	$(PY) tools/ihu-cxximports.py $< --lib lib
 
 runtime: libs
 	$(MAKE) -C runtime/ihuboot

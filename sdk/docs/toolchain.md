@@ -90,4 +90,5 @@ wrapper by hand.
 There is no C runtime. `crt/crt0.c` gives you `ihu_main()` plus
 `memset/memcpy/memmove/memcmp/strlen`; `crt/ihulib.c` gives logging, heap,
 file reading and process spawning (see `include/ihu/ihu.h`). Anything else comes
-from `coredll.dll` through `spec/coredll.spec`.
+from `coredll.dll` through `spec/coredll.spec`. C++ global constructors are not
+run, so the build rejects them: set such objects up in `ihu_main()`.
