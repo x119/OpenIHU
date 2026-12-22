@@ -20,7 +20,7 @@ So we're building our own. OpenIHU's goal is new apps for Sensus that actually w
 | Path | What it is | Status |
 |------|------------|--------|
 | [`sdk/`](sdk/) | The OpenIHU SDK: toolchain, libraries and a sample app for building Sensus apps | v0.1. The sample app runs in our emulator but hasn't been tested on a car yet |
-| Full-screen CarPlay guide | A guide and patch scripts that you run on your own files | Coming soon |
+| [`docs/carplay-fullscreen/`](docs/carplay-fullscreen/) | Full-screen native CarPlay (748×840): a guide and patch scripts that you run on your own files | Scripts reproduce the car-tested build byte for byte. CarPlay-only with stock Android Auto not yet tested in a car. Android Auto guide coming soon |
 
 The SDK builds on [sensus-sdk](https://github.com/sls13n/sensus-sdk) by Saki (sls13n). Huge thanks required there.
 
