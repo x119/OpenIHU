@@ -26,7 +26,7 @@ python patch_os.py  EXE_32141792.vbf EXE_32141792_carplay748x840.vbf
 Flash **both**. App and OS must agree on the video size, or CarPlay goes black.
 
 Each script:
-- checks the part number, the VBF `file_checksum` and every block CRC16 of your input;
+- checks the part number, the VBF `file_checksum` and block 1's CRC16 of your input;
 - finds every edit by its byte pattern, inside the one file or ROM module it belongs to;
 - **stops** if a pattern is found zero times or more than once, or if the bytes there are not the stock bytes
   (a different firmware build: don't force it);

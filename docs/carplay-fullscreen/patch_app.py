@@ -62,7 +62,7 @@ PATCHES = [
 def main():
     if len(sys.argv) != 3: sys.exit(__doc__)
     src, dst = sys.argv[1:3]
-    if os.path.abspath(src) == os.path.abspath(dst): sys.exit('output must be a new file')
+    if os.path.exists(dst): sys.exit(f'{dst} already exists: output must be a new file')
     t0 = time.time()
     raw = open(src, 'rb').read()
     print(f'input  {src}\n       {len(raw)} bytes  sha256 {hashlib.sha256(raw).hexdigest().upper()}')
@@ -92,7 +92,7 @@ def main():
     del vol, new
     out = L.vbf_build(hdr, blocks)
     L.vbf_parse(out)                               # file_checksum self-check
-    open(dst, 'wb').write(out)
+    with open(dst, 'wb') as f: f.write(out)
     print(f'output {dst}\n       {len(out)} bytes  sha256 {hashlib.sha256(out).hexdigest().upper()}')
     print(f'{len(PATCHES)} edits, done in {time.time() - t0:.0f} s')
 

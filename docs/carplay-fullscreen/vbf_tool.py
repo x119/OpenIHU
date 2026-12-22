@@ -39,15 +39,17 @@ def main():
         for i, (a, d, c) in enumerate(blocks):
             dec, _, _ = L.lzss_decode(d)
             if L.crc16(dec) != c: sys.exit(f'block {i}: CRC16 mismatch')
-            open(os.path.join(out, f'block{i}.bin'), 'wb').write(dec)
+            with open(os.path.join(out, f'block{i}.bin'), 'wb') as f: f.write(dec)
             print(f'block{i}.bin  {len(dec):#x} bytes')
             if part == '32141792' and i == 1:
                 fr, nk = L.frames_parse(dec)
-                open(os.path.join(out, 'nk.bin'), 'wb').write(nk)
+                with open(os.path.join(out, 'nk.bin'), 'wb') as f: f.write(nk)
                 print(f'nk.bin      {len(nk):#x} bytes ({len(fr)} LZ4 frames)')
         return
     if cmd == 'pack':
         d, outp = sys.argv[3], sys.argv[4]
+        if os.path.exists(outp): sys.exit(f'{outp} already exists: output must be a new file')
+        changed = False
         for i, blk in enumerate(blocks):
             a, comp, c = blk
             p = os.path.join(d, f'block{i}.bin')
@@ -60,14 +62,18 @@ def main():
                 nk2 = open(nkp, 'rb').read()
                 if len(nk2) != len(nk): sys.exit('nk.bin length changed')
                 if nk2 != bytes(nk):
+                    if new != old: sys.exit('both block1.bin and nk.bin changed: edit only one of them')
                     print('nk.bin changed: re-packing LZ4 frames')
                     new = L.frames_splice(old, fr, bytes(nk), nk2)
             if new == old: continue
             if len(new) != len(old): sys.exit(f'block{i}.bin length changed')
-            print(f'block {i}: re-encoding')
+            if part == '32141792' and i == 1: L.frames_parse(new)      # stops on a bad slot checksum or size
+            print(f'block {i}: re-encoding'); changed = True
             blk[1] = L.lzss_splice(comp, old, new); blk[2] = L.crc16(new)
+        if not changed: sys.exit(f'no edited blockN.bin or nk.bin in {d}: nothing written')
         out = L.vbf_build(hdr, blocks); L.vbf_parse(out)
-        open(outp, 'wb').write(out); print('wrote', outp, len(out))
+        with open(outp, 'wb') as f: f.write(out)
+        print('wrote', outp, len(out))
         return
     sys.exit(__doc__)
 
