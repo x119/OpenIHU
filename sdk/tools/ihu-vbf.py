@@ -49,6 +49,7 @@ def unpack(path, out):
     blocks = info(path)
     name = next(p for a, p, c in blocks if a == ADDR_NAME).decode()
     z = next(p for a, p, c in blocks if a == ADDR_ZIP)
+    if name != os.path.basename(name): sys.exit('unsafe zip name in VBF: ' + name)
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, name), 'wb').write(z)
     with zipfile.ZipFile(io.BytesIO(z)) as zf:
