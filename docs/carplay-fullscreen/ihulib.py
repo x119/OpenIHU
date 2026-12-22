@@ -334,7 +334,7 @@ def _reencode(payload, seqs, data, spans):
     pieces = []; cur = 0
     for k, e in spans:
         s_src, s_out = seqs[k][0], seqs[k][1]
-        if e + 1 >= len(seqs):
+        if e + 2 >= len(seqs):           # up to the last match: LZ4's end-of-block rules apply
             enc, _ = lz4_encode_span(data, s_out, len(data), True)
             pieces += [payload[cur:s_src], enc]; cur = len(payload)
             break
