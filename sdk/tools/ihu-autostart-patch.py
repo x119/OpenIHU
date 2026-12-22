@@ -12,7 +12,9 @@ the program's original entry point, so the program itself runs unchanged.
 How: a new PE section '.oihu' holds the ARM stub, the UTF-16 path, and a copy
 of the import directory plus one extra COREDLL.dll descriptor that imports
 CreateThread and CreateProcessW by name. The launch happens on a new thread. Everything in the stub is PC-relative, so it needs no
-base relocations. The original sections are not touched.
+base relocations. The contents of the original sections are not changed, but
+.reloc moves up behind the new section. A signature is dropped, since any edit
+makes it invalid.
 
 The SDK never ships patched Volvo files: run this on your own copy.
 """
@@ -27,6 +29,7 @@ def main():
     ap.add_argument('--launch', default='\\SD2\\APL\\OpenIHU\\ihuboot.exe')
     ap.add_argument('--delay', type=int, default=20, help='seconds to wait before launching (default 20)')
     o = ap.parse_args()
+    if os.path.exists(o.dst) and os.path.samefile(o.src, o.dst): sys.exit('output must be a new file')
     d = bytearray(open(o.src, 'rb').read())
     pe = struct.unpack_from('<I', d, 0x3c)[0]
     assert d[pe:pe + 4] == b'PE\0\0', 'not a PE file'
@@ -57,6 +60,7 @@ def main():
     off = rva2off(imp_rva)
     while True:
         blk = bytes(d[off:off + 20])
+        if len(blk) < 20: sys.exit('import table has no end: damaged file')
         if blk == b'\0' * 20:
             break
         descs.append(blk); off += 20
@@ -178,11 +182,13 @@ impend:
             newhdrs.append(x)
     newhdrs.append((b'.oihu', vsize, sec_rva, raw, sec_off, 0, 0, 0, 0, 0xE0000060))
     off = sec_off + raw
+    struct.pack_into('<II', d, opt + 96 + 8 * 4, 0, 0)                           # signature
+    ddirs = [struct.unpack_from('<II', d, opt + 96 + 8 * di)[0] for di in range(16)]
     for x, t in zip(secs[k:], tail):
         newhdrs.append((x[0], x[1], x[2] + vshift, x[3], off if x[3] else 0) + tuple(x[5:]))
         # data directories that point into a moved section move with it
         for di in range(16):
-            r, sz = struct.unpack_from('<II', d, opt + 96 + 8 * di)
+            r = ddirs[di]
             if di != 1 and x[2] <= r < x[2] + max(x[1], x[3]):
                 struct.pack_into('<I', d, opt + 96 + 8 * di, r + vshift)
         off += x[3]
@@ -196,7 +202,7 @@ impend:
     struct.pack_into('<I', d, opt + 64, 0)                                       # checksum (unused by CE)
     body = bytes(d[:sec_off]) + b'\0' * (sec_off - len(d[:sec_off]))
     d = bytearray(body + blob + b'\0' * (raw - vsize) + b''.join(tail))
-    open(o.dst, 'wb').write(d)
+    with open(o.dst, 'wb') as f: f.write(d)
     print('patched %s -> %s: entry %#x -> %#x, launches %s' % (o.src, o.dst, entry, sec_rva + syms['start'], o.launch))
     if thumb_entry:
         print('note: original entry is Thumb; the detour returns with bx (interworking).')

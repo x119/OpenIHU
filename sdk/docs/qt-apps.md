@@ -89,8 +89,8 @@ ASCII) and writes the VBF.
 `runtime/qmlhost/` is a tiny view exe built with this SDK's clang toolchain (no
 Windows, no Qt SDK needed). It creates a `QGuiApplication` and a `QQuickView`
 and shows `<exe dir>\qml\main.qml` at 768x1024 using the unit's own Qt DLLs.
-`samples/hello-qml` packages it as a full app (`make -C samples/hello-qml`
-gives `49000001AA.vbf`).
+`samples/hello-qml` packages it as a full app: `make` in the SDK root gives
+`samples/hello-qml/49000001AA.vbf`.
 
 It does **not** do the widget-state handshake yet, and it has not run on a unit
 or in the emulator (QtArbiter doesn't start in the emulator). Treat it as a

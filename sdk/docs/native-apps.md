@@ -84,9 +84,10 @@ needs a launcher:
    python3 tools/ihu-autostart-patch.py --delay 30 TOM.exe TOM.exe.patched
    ```
    The patch adds one section (`.oihu`) and one extra import of
-   `CreateThread`/`Sleep`/`CreateProcessW` from `coredll.dll`. Nothing else in
-   the file changes. Pick a program that starts on every boot and is not
-   safety-related. Keep the stock file to roll back.
+   `CreateThread`/`Sleep`/`CreateProcessW` from `coredll.dll`. The program's own
+   code and data stay the same; `.reloc` moves up behind the new section. Pick
+   a program that starts on every boot and is not safety-related. Keep the stock
+   file to roll back.
 
 Status (emulator): the full chain works. A hooked `TOM.exe` starts as normal,
 its hook thread launches `ihuboot.exe` after the delay, and ihuboot starts

@@ -29,7 +29,11 @@ static inline ihu_f32bits ihu_fbits(float f) { union { float f; ihu_f32bits u; }
 
 #define TRUE  1
 #define FALSE 0
+#ifdef __cplusplus
+#define NULL  __null
+#else
 #define NULL  ((void *)0)
+#endif
 #define INFINITE 0xFFFFFFFFu
 #define INVALID_HANDLE_VALUE ((HANDLE)-1)
 #define WAIT_OBJECT_0 0
