@@ -19,6 +19,7 @@ Usage:
 import binascii, os, re, struct, sys, zipfile, zlib, io, time
 
 ADDR_NAME, ADDR_ZIP = 0xFFFFFFFF, 0xFFFFFF02
+MAX_UNPACKED = 1 << 30          # stop on zip bombs; far more than an app package needs
 
 def split(d):
     i = d.index(b'header'); depth = 0
@@ -31,6 +32,7 @@ def split(d):
     hdr, o, blocks = d[:j + 1].decode('latin-1'), j + 1, []
     while o + 8 <= len(d):
         a, l = struct.unpack_from('>II', d, o)
+        if o + 10 + l > len(d): sys.exit('truncated VBF')
         p = d[o + 8:o + 8 + l]; c = struct.unpack_from('>H', d, o + 8 + l)[0]
         blocks.append((a, p, c == binascii.crc_hqx(p, 0xffff))); o += 8 + l + 2
     ok = int(re.search(r'file_checksum\s*=\s*0x([0-9A-Fa-f]+)', hdr).group(1), 16) == zlib.crc32(d[j + 1:]) & 0xffffffff
@@ -43,6 +45,7 @@ def info(path):
     print('file_checksum ok      ', ok)
     for a, p, c in blocks:
         print('block %08x  %9d bytes  crc16 %s  %s' % (a, len(p), 'ok' if c else 'BAD', p[:24] if a == ADDR_NAME else ''))
+    if not ok or not all(c for a, p, c in blocks): sys.exit('checksum mismatch: the VBF is damaged, do not flash it')
     return blocks
 
 def unpack(path, out):
@@ -53,6 +56,7 @@ def unpack(path, out):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, name), 'wb').write(z)
     with zipfile.ZipFile(io.BytesIO(z)) as zf:
+        if sum(i.file_size for i in zf.infolist()) > MAX_UNPACKED: sys.exit('zip unpacks to more than 1 GiB')
         for n in zf.namelist():
             dst = os.path.realpath(os.path.join(out, 'pkg', n))
             if not dst.startswith(os.path.realpath(os.path.join(out, 'pkg')) + os.sep):
@@ -71,6 +75,8 @@ def make_zip(pkgdir):
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED) as zf:
         for root, dirs, files in os.walk(pkgdir):
             dirs.sort()
+            for n in dirs + files:
+                if os.path.islink(os.path.join(root, n)): sys.exit('symlink in package: ' + os.path.join(root, n))
             rel = os.path.relpath(root, pkgdir)
             if rel != '.':
                 zf.writestr(zipfile.ZipInfo(rel.replace(os.sep, '/') + '/', time.localtime()[:6]), b'')
