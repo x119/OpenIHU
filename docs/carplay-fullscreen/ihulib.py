@@ -203,9 +203,9 @@ def diff_ranges(a, b, gap=16):
 
 
 # ------------------------------------------------------------------------------------------------ LZ4
-def lz4_decode(src, start, end, trace=None, out=None):
+def lz4_decode(src, start, end, trace=None, out=None, limit=None):
     """raw LZ4 block -> bytearray. trace: list that gets (src offset, out offset) of each sequence start.
-    out: already decoded data (history) to continue from"""
+    out: already decoded data (history) to continue from. limit: stop when a match would make out longer"""
     out = bytearray() if out is None else out; i = start
     while i < end:
         if trace is not None: trace.append((i, len(out)))
@@ -225,6 +225,7 @@ def lz4_decode(src, start, end, trace=None, out=None):
                 if x != 255: break
         ml += 4
         if off == 0 or off > len(out): raise ValueError(f'bad LZ4 offset at {i:#x}')
+        if limit is not None and len(out) + ml > limit: raise ValueError('LZ4 data is longer than its frame says')
         s = len(out) - off
         if off >= ml: out += out[s:s + ml]
         else:
@@ -384,6 +385,7 @@ def lz4_splice(payload, old, new, ranges, room=None, log=print):
 
 # ------------------------------------------------------------------------------------------------ OS frames
 SLOT = 0x400000
+MAX_IMAGE = 0x20000000          # CE maps its kernel image in a 512 MiB address range
 
 
 def sum32(b):
@@ -398,7 +400,8 @@ def frames_parse(blk):
         end = min(f + SLOT, len(blk))
         c, u, s = struct.unpack_from('<3I', blk, f)
         if sum32(blk[f + 4:end]) != c: raise ValueError(f'frame at {f:#x}: checksum mismatch')
-        seg = lz4_decode(blk, f + 12, f + s)
+        if len(img) + u > MAX_IMAGE: raise ValueError(f'frame at {f:#x}: ROM image too big')
+        seg = lz4_decode(blk, f + 12, f + s, limit=u)
         if len(seg) != u: raise ValueError(f'frame at {f:#x}: size mismatch')
         fr.append(dict(slot=f, end=end, usize=u, fsize=s, nk=len(img))); img += seg
     return fr, img
@@ -483,6 +486,7 @@ class Fat32:
     def chain(s, c):
         out = []
         while 2 <= c < 0x0FFFFFF8:
+            if len(out) > (s.data - s.fat) // 4: raise ValueError('FAT cluster chain loops')
             out.append(c); c = struct.unpack_from('<I', s.v, s.fat + 4 * c)[0] & 0x0FFFFFFF
         return out
 
@@ -495,10 +499,14 @@ class Fat32:
             if out and out[-1][0] + out[-1][1] == o: out[-1][1] += n
             else: out.append([o, n])
             left -= n
+        if left > 0: raise ValueError('FAT cluster chain is shorter than the file')
         return [tuple(e) for e in out]
 
-    def walk(s, c=None, path=''):
+    def walk(s, c=None, path='', seen=None):
         c = s.root if c is None else c
+        seen = set() if seen is None else seen
+        if c in seen: raise ValueError(f'FAT directory loop at {path}')
+        seen.add(c)
         d = b''.join(bytes(s.v[s.data + (x - 2) * s.cs:s.data + (x - 1) * s.cs]) for x in s.chain(c))
         lfn = []
         for i in range(0, len(d), 32):
@@ -515,7 +523,7 @@ class Fat32:
             if name in ('.', '..'): continue
             cl = (struct.unpack_from('<H', e, 20)[0] << 16) | struct.unpack_from('<H', e, 26)[0]
             size = struct.unpack_from('<I', e, 28)[0]
-            if e[11] & 0x10: yield from s.walk(cl, path + '/' + name)
+            if e[11] & 0x10: yield from s.walk(cl, path + '/' + name, seen)
             else: yield path + '/' + name, size, cl
 
     def find(s, name):
