@@ -1,0 +1,18 @@
+@dll Qt5Core.dll
+??1QString@@QAA@XZ
+?fromWCharArray@QString@@SA?AV1@PBGH@Z
+??1QUrl@@QAA@XZ
+?fromLocalFile@QUrl@@SA?AV1@ABVQString@@@Z
+@dll Qt5Gui.dll
+??0QGuiApplication@@QAA@AAHPAPADH@Z
+?exec@QGuiApplication@@SAHXZ
+?show@QWindow@@QAAXXZ
+?showFullScreen@QWindow@@QAAXXZ
+?setGeometry@QWindow@@QAAXHHHH@Z
+@dll Qt5Qml.dll
+?addImportPath@QQmlEngine@@QAAXABVQString@@@Z
+@dll Qt5Quick.dll
+??0QQuickView@@QAA@PAVQWindow@@@Z
+?setSource@QQuickView@@QAAXABVQUrl@@@Z
+?setResizeMode@QQuickView@@QAAXW4ResizeMode@1@@Z
+?engine@QQuickView@@QBAPAVQQmlEngine@@XZ

@@ -1,0 +1,7 @@
+*.o
+*.exe
+*.vbf
+samples/hello-qml/pkg/ManifestFile.ini
+samples/hello-qml/pkg/HelloTile.exe
+lib/
+include/ihu/imports_*.h
