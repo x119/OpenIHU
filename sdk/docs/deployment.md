@@ -2,6 +2,14 @@
 
 Always keep the stock VBFs for your unit so you can reflash. Test while parked.
 
+## Flashing tools
+
+The SDK makes VBF files; it does not flash them. You need a VBF flashing tool
+that can write to the IHU, such as **OrBit** or **DSA**. These are commercial or
+proprietary to Volvo, so OpenIHU doesn't supply or support them, and isn't
+affiliated with their makers. For the methods below the tool must accept a new
+part number (tile apps) or a modified, unsigned app block (native apps).
+
 ## 1. Qt tile apps: flash an APP VBF
 
 `tools/ihu-vbf.py pack` produces a VBF like the factory app deliveries:
