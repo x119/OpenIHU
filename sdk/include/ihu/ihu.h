@@ -26,7 +26,7 @@ int memcmp(const void *a, const void *b, size_t n);
 size_t strlen(const char *s);
 
 /* Where things live on the IHU */
-#define IHU_APL_DIR     L"\\SD2\\APL"             /* app partition (flash block 32141790 / USB load mode) */
+#define IHU_APL_DIR     L"\\SD2\\APL"             /* app partition (flash block 32141790) */
 #define IHU_OPENIHU_DIR L"\\SD2\\APL\\OpenIHU"    /* OpenIHU convention for our files */
 #ifdef __cplusplus
 }

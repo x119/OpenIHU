@@ -5,8 +5,7 @@ Addresses and names are from one unit's firmware and may differ on yours.
 
 ## Boot chain
 
-1. `AppLoader.exe` mounts the eMMC (`\SD`, `\SD2`), checks for the USB
-   load-mode key file (see deployment.md), then starts `Startup.exe`.
+1. `AppLoader.exe` mounts the eMMC (`\SD`, `\SD2`), then starts `Startup.exe`.
 2. `Startup.exe` ("SYMBIO") starts the apps from a built-in table in groups,
    each group waiting on a named event: g1 HMIManager, g2 VehicleFunction,
    g3 TOM/AMM, g4 Navi/BT/RSM, g5 Player/Radio ... g11 QtArbiter ...

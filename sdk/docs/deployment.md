@@ -28,45 +28,26 @@ python3 tools/ihu-vbf.py unpack myapp.vbf out/ # see exactly what's inside
 To remove an app, use the car's own uninstall for downloaded apps (if offered),
 or reflash.
 
-## 2. Native apps: put files in `\SD2\APL`
+## 2. Native apps: add files to the app partition VBF
 
 Native apps live in `\SD2\APL\OpenIHU\` (convention) and are started by
 `ihuboot.exe` through the autostart hook ([native-apps.md](native-apps.md)).
-`\SD2\APL` is the app partition. There are two ways to change it.
+`\SD2\APL` is the app partition, which is delivered as its own VBF (on the
+unit this SDK was made on, part `32141790`, ~243 MB, slow to flash).
 
-### a. USB load mode (key file)
+To install a native app, rebuild that VBF from **your own stock copy** with
+the extra files added, and flash it with a flasher that accepts modified,
+unsigned app blocks:
 
-At a **cold boot**, the unit's `AppLoader.exe` looks for a USB stick with a
-file named `APL_LOAD_MODE_ON.dat` in its root. If it's there, it copies the
-stick's whole `\APL` folder tree over `\SD2\APL`, then boots normally.
+1. Unpack your stock app VBF. Its block 1 decodes to a FAT32 volume; the
+   `vbf_tool.py` in [docs/carplay-fullscreen](../../docs/carplay-fullscreen)
+   unpacks and repacks it.
+2. Add `OpenIHU\` (ihuboot.exe, autostart.txt, your app) and your hooked
+   program (from `ihu-autostart-patch.py`) to the volume, e.g. with `mtools`.
+3. Repack, check it with `vbf_tool.py info`, and flash.
 
-```
-USB stick (FAT32)
-  APL_LOAD_MODE_ON.dat         (contents don't matter)
-  APL\
-    TOM.exe                    (your hooked copy, from ihu-autostart-patch.py)
-    OpenIHU\
-      ihuboot.exe
-      autostart.txt
-      hello-tile.exe
-```
-
-* Only a real **cold boot** runs the copy (the unit fully powered down, e.g.
-  overnight, or a UDS `$11` ECU reset). A screen-off/wake does not.
-* If your car has one USB port, the stick must be in at that boot.
-* The copy only adds/overwrites files. To undo, copy the stock files back the
-  same way.
-
-Status: the copy routine is confirmed in the unit's `AppLoader.exe` (code
-reading), but a copy on a car has **not been confirmed** yet. A good first test
-is an `autostart.txt` that only runs a program writing a log file.
-
-### b. App-partition VBF
-
-The app partition is also delivered as a VBF (on the unit this SDK was made on,
-part `32141790`, ~243 MB, slow to flash). Rebuilding it with extra files is
-possible with a flasher that accepts modified, unsigned app blocks, but the SDK
-has no tool for it yet. Prefer the USB route for native apps.
+Keep the stock VBF to roll back. Status: this route has **not been tested on a
+car yet** for native apps.
 
 ## Logs on the car
 

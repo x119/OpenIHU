@@ -18,7 +18,7 @@ ones that work. This SDK is the starting kit.
 | What you write | QML + JavaScript (Qt Quick 2.0) | C, against Win32/CE + OpenGL ES 2.0 |
 | Shows up as | its own tile / Applications entry, like the factory Sensus apps | its own full-screen window |
 | Launched by | the IHU's app manager (QtArbiter) | the OpenIHU autostart hook |
-| Delivered as | a new **APP VBF** with its own part number | files in `\SD2\APL\OpenIHU\` (USB load mode or app-partition VBF) |
+| Delivered as | a new **APP VBF** with its own part number | files in `\SD2\APL\OpenIHU\` (app-partition VBF) |
 | View exe built with | [sensus-sdk](https://github.com/sls13n/sensus-sdk) (MSVC 2008 + Qt 5.1 CE7, device-tested by its author) or this SDK's experimental clang `qmlhost` | this SDK (clang, Linux/macOS) |
 | Status | package format verified against a factory app VBF; **install of an OpenIHU VBF on a car not yet confirmed** | **runs in the emulator** (launcher + GLES2 sample); car untested |
 
@@ -67,7 +67,7 @@ docs/             toolchain, native apps, Qt apps, deployment, system notes
 * [docs/toolchain.md](docs/toolchain.md) - compiler/linker setup, import thunks, the float ABI
 * [docs/native-apps.md](docs/native-apps.md) - writing a native C app, the launcher and autostart hook
 * [docs/qt-apps.md](docs/qt-apps.md) - Qt/QML tile app packages, manifest, view exe options
-* [docs/deployment.md](docs/deployment.md) - APP VBF flashing, USB load mode, logs on the car
+* [docs/deployment.md](docs/deployment.md) - APP VBF flashing, native apps via the app-partition VBF, logs on the car
 * [docs/system-notes.md](docs/system-notes.md) - boot chain, the HMI, keys, display
 * [docs/emulator.md](docs/emulator.md) - trying native apps in the OpenIHU QEMU emulator
 
