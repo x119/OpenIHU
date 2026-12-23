@@ -7,8 +7,7 @@ Always keep the stock VBFs for your unit so you can reflash. Test while parked.
 The SDK makes VBF files; it does not flash them. You need a VBF flashing tool
 that can write to the IHU, such as **OrBit** or **DSA**. These are commercial or
 proprietary to Volvo, so OpenIHU doesn't supply or support them, and isn't
-affiliated with their makers. For the methods below the tool must accept a new
-part number (tile apps) or a modified, unsigned app block (native apps).
+affiliated with their makers.
 
 ## 1. Qt tile apps: flash an APP VBF
 
@@ -22,7 +21,7 @@ part number (tile apps) or a modified, unsigned app block (native apps).
 * each block is `[addr u32 BE][length u32 BE][data][CRC16-CCITT, init 0xFFFF, BE]`;
 * `file_checksum` = CRC-32 (zlib) of everything after the header's closing `}`.
 
-Flash it with a VBF flashing tool that accepts a **new part number**. After the
+Flash it like any other part. After the
 flash, QtArbiter installs the package and the tile appears (expected; not yet
 confirmed with an OpenIHU package).
 
@@ -44,8 +43,7 @@ Native apps live in `\SD2\APL\OpenIHU\` (convention) and are started by
 unit this SDK was made on, part `32141790`, ~243 MB, slow to flash).
 
 To install a native app, rebuild that VBF from **your own stock copy** with
-the extra files added, and flash it with a flasher that accepts modified,
-unsigned app blocks:
+the extra files added, and flash it:
 
 1. Unpack your stock app VBF. Its block 1 decodes to a FAT32 volume; the
    `vbf_tool.py` in [docs/carplay-fullscreen](../../docs/carplay-fullscreen)
