@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.zip binary
+*.vbf binary
+*.exe binary
+*.png binary
+*.ini binary
+*.json text eol=lf
+*.wad binary
