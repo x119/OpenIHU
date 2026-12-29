@@ -6,7 +6,7 @@
  *
  * The unit's navigation draws its map on plane 2 of the display unit, 640x480, whose two buffers stand in two registers. Both are pointed at
  * memory of ours, and put back at the end. It is only done if the registers hold exactly what the car's own library says; else hands off.
- * An earlier version of this app has done it in a car (IHU 3.2).
+ * An earlier version of this app has done it in a car (IHU 3.2). What an IHU 3.0 has instead was read from its firmware, see UNITS.
  *
  * The registers stay as they are when a program dies. So the file display.own says what was the car's for as long as something is shown: the
  * crash handler puts it back at once, and if that did not happen either, the next start does. */
@@ -14,8 +14,17 @@
 
 enum { BYTES = W * H * 4, REST = 60, FLIP = 20 };       /* a picture of the display takes 17 ms */
 enum { READ = (int)0x8000000Cu, WRITE = (int)0x80000008u, VERSION = 0x12090003 };
-enum { FIRST = 0x1B6, SECOND = 0x1B7, ORDER = 0x27D };  /* the driver's numbers: plane 2's two addresses, and which planes the second output shows */
-enum { PLACE = 0xF0, MAP = 0x20 };                      /* in ORDER: where the car's map has its place, and that it is there */
+enum { PLACE = 0xF0, MAP = 0x20 };                      /* in `order`: where the car's map has its place, and that it is there */
+
+/* The registers have numbers of the driver's own, and each unit's driver counts them differently: on an IHU 3.0, 0x1B6 is another register of
+ * plane 2. So its version decides, and one that is not listed is left alone. */
+static const struct unit {
+  const wchar_t *name, *version;
+  u32 first, second, order;                            /* plane 2's two addresses, and which planes the second output shows */
+} UNITS[] = {                                          /* in the chip's manual: P2DSA0R, P2DSA1R, DS2PR */
+  { L"IHU 3.2", L"11.103", 0x1B6, 0x1B7, 0x27D },
+  { L"IHU 3.0", L"11.37",  0x1B4, 0x1B5, 0x274 },
+};
 enum { NOTE = 0x44504F32 };
 #define GUARD 0x5AFE0B1Du
 
@@ -35,9 +44,11 @@ static struct {
   void (*view_make)(void *); void (*view_end)(void *);
   int (*view)(void *, u32, u32, u32 *); int (*view_close)(void *);
   DWORD (*query)(const void *, region *, DWORD);
+  void *(*copy)(void *, const void *, size_t);         /* the unit's own memcpy: ours goes byte by byte, too slow for the display's memory */
 } f;
 
 static HANDLE driver;
+static const struct unit *unit;                        /* set before `driver` is */
 static struct { u32 what, ours[2], cars[2]; } own;    /* what display.own holds */
 static volatile int on;                                /* the display may be reading our memory */
 static volatile int stopped;                           /* the program has crashed: nothing of ours goes on the display any more */
@@ -45,28 +56,30 @@ static volatile int stopped;                           /* the program has crashe
 /* ---- the driver ---- */
 static int driver_open(void)
 {
-  static const wchar_t version[] = L"11.103";
   static int tried;
   DWORD got = 0;
   if (driver || tried) return driver != 0;
   tried = 1;
   HANDLE h = CreateFileW(L"DTD1:", GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
   if (h == INVALID_HANDLE_VALUE) { LOG("[display] the driver cannot be opened, error %u", GetLastError()); return 0; }
-  if (!DeviceIoControl(h, (DWORD)VERSION, (void *)version, sizeof version, 0, 0, &got, 0)) {
-    LOG("[display] the driver is another version than 11.103, error %u: its registers are left alone", GetLastError());
-    CloseHandle(h);
-    return 0;
+  for (unsigned i = 0; i < sizeof UNITS / sizeof *UNITS; i++) {         /* it does not tell its version, only whether this is it */
+    const struct unit *u = &UNITS[i];
+    if (!DeviceIoControl(h, (DWORD)VERSION, (void *)u->version, (DWORD)(ihu_wcslen(u->version) + 1) * 2, 0, 0, &got, 0)) continue;
+    LOG("[display] the driver is version %s, as on an %s", u->version, u->name);
+    unit = u;
+    driver = h;
+    return 1;
   }
-  LOG("[display] the driver is version 11.103");
-  driver = h;
-  return 1;
+  LOG("[display] the driver is of a version that is not known, error %u: its registers are left alone", GetLastError());
+  CloseHandle(h);
+  return 0;
 }
 
 static int read_one(u32 number, u32 *value) { DWORD got = 0; return driver && DeviceIoControl(driver, (DWORD)READ, &number, 4, value, 4, &got, 0) && got == 4; }
 
 static int write_both(u32 first, u32 second)           /* in one call, with the driver's own lock around the two */
 {
-  u32 a[7] = { 2, FIRST, first, 0xFFFFFFFFu, SECOND, second, 0xFFFFFFFFu }, none[4];
+  u32 a[7] = { 2, unit->first, first, 0xFFFFFFFFu, unit->second, second, 0xFFFFFFFFu }, none[4];
   DWORD got = 0;
   return DeviceIoControl(driver, (DWORD)WRITE, a, sizeof a, none, sizeof none, &got, 0) != 0;
 }
@@ -95,8 +108,9 @@ static int look_up(void)
   f.view = dll_function(g, "?Open@NUGMAccess@@QAAHKKPAK@Z");
   f.view_close = dll_function(g, "?Close@NUGMAccess@@QAAHXZ");
   f.query = dll_function(core, "VirtualQuery");
+  f.copy = dll_function(core, "memcpy");
   if (!f.make || !f.end || !f.open || !f.show || !f.width || !f.height || !f.front || !f.back || !f.reserve || !f.release || !f.info
-      || !f.view_make || !f.view_end || !f.view || !f.view_close || !f.query) return 0;
+      || !f.view_make || !f.view_end || !f.view || !f.view_close || !f.query || !f.copy) return 0;
   done = 1;
   return 1;
 }
@@ -140,7 +154,7 @@ static void own_path(wchar_t *w) { wsprintfW(w, L"%sdisplay.own", g_data); }
 static int put_back(void)
 {
   u32 a = 0, b = 0;
-  if (read_one(FIRST, &a) && read_one(SECOND, &b) && !is_ours(a) && !is_ours(b)) return 1;
+  if (read_one(unit->first, &a) && read_one(unit->second, &b) && !is_ours(a) && !is_ours(b)) return 1;
   return write_both(own.cars[0], own.cars[1]);
 }
 
@@ -256,7 +270,7 @@ static int open_it(void)
   memset(&own, 0, sizeof own);
   own.what = NOTE;
   if (!cars_own(own.cars, 0)) return give_up(FAILED, L"that is not the driver display's plane as it is known", 0, 0);
-  if (!read_one(FIRST, &a) || !read_one(SECOND, &b)) return give_up(FAILED, L"the driver does not answer", 0, 0);
+  if (!read_one(unit->first, &a) || !read_one(unit->second, &b)) return give_up(FAILED, L"the driver does not answer", 0, 0);
   if (a != own.cars[0] || b != own.cars[1]) return give_up(L"Another app has the driver display. Close Android Auto first.", L"the display reads other addresses than the car's", a, b);
   for (int i = 0; i < 2; i++) {
     surface s;
@@ -289,8 +303,8 @@ int display_put(void)
   u32 since = GetTickCount() - last_at;
   if (since < FLIP) Sleep(FLIP - since);               /* the other buffer may be on the display still */
   int rows = 0;
-  for (int r = 0; r < H; r++) if (dirty[next][r]) { memcpy(mem[next] + r * W * 4, display_sheet + r * W, W * 4); dirty[next][r] = 0; rows++; }
-  if (!read_one(FIRST, &a) || !read_one(SECOND, &b)) return give_up(FAILED, L"the driver does not answer", 0, 0);
+  for (int r = 0; r < H; r++) if (dirty[next][r]) { f.copy(mem[next] + r * W * 4, display_sheet + r * W, W * 4); dirty[next][r] = 0; rows++; }
+  if (!read_one(unit->first, &a) || !read_one(unit->second, &b)) return give_up(FAILED, L"the driver does not answer", 0, 0);
   if (on && is_ours(a) && is_ours(b) && !rows) return 1;          /* it shows it already */
   if (on && !(is_ours(a) && is_ours(b))) {             /* the unit has set up its display anew, or another program does what we do */
     u32 c[2] = { 0, 0 };
@@ -306,7 +320,7 @@ int display_put(void)
   if (stopped) put_back();
   last_at = GetTickCount();
   next ^= 1;
-  if (!read_one(ORDER, &order)) return give_up(FAILED, L"the driver does not answer", 0, 0);
+  if (!read_one(unit->order, &order)) return give_up(FAILED, L"the driver does not answer", 0, 0);
   if ((order & PLACE) != MAP) {                        /* the navigation hides the plane when it has nothing to draw. Only now: our picture is on it */
     u32 c[2];
     if (order & PLACE) return give_up(FAILED, L"another plane has the map's place", order, 0);

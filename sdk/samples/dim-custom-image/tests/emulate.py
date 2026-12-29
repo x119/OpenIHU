@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Runs build/pkg/DisplaySample.exe, the very file for the unit, in an ARM emulator on a made-up unit.
+"""Runs build/pkg/DisplaySample.exe, the very file for the unit, in an ARM emulator on two made-up units: an IHU 3.0 (Cortex-A9,
+display driver 11.37) and an IHU 3.2 (Cortex-A15, 11.103).
 
-  python tests/emulate.py            all stories at the same time, some on the processor of the IHU 3.0 (A9) too
-  python tests/emulate.py <story> <A9|A15> [-v]
+  python tests/emulate.py            all stories on both, many at the same time
+  python tests/emulate.py <story> <3.0|3.2> [-v]
 
   needs: pip install "unicorn>=2" pillow
 
 Windows CE, Qt, the HMI, the display's driver and GraphicsLib are stand-ins written here. The driver checks every write: only the registers of
-plane 2 that the app may change, only addresses that belong to the car or to memory that is reserved at that moment. It does NOT show that a
+plane 2 that the app may change, only addresses that belong to the car or to memory that is reserved at that moment. The numbers of the registers
+and what the library does with them were read from the firmware of both units. It does NOT show that a
 car's driver answers in the same way, nor what the driver display makes of the picture."""
 import io
 import os
@@ -23,22 +25,24 @@ from unicorn.arm_const import *
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = ["start", "pictures", "video", "video-file", "video-end", "stop", "leave", "drives", "died", "restarted", "crash", "hidden", "taken", "other-app", "other-driver", "no-note", "small", "no-memory", "bad-files", "noqml"]
 if len(sys.argv) < 2:
-    todo = sorted([(s, "A15") for s in STORIES] + [(s, "A9") for s in ("start", "pictures", "video")], key=lambda c: not c[0].startswith("video"))      # the long ones first
+    todo = sorted([(s, u) for s in STORIES for u in ("3.0", "3.2")], key=lambda c: not c[0].startswith("video"))      # the long ones first
+    many = max(2, min(12, (os.cpu_count() or 4) // 2))
     bad, running = 0, []
     while todo or running:
-        while todo and len(running) < 8:
+        while todo and len(running) < many:
             c = todo.pop(0); running.append((c, subprocess.Popen([sys.executable, os.path.abspath(__file__), *c], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")))
         c, p = running.pop(0)
         text = p.communicate(timeout=300)[0]
         print("== %s: %s\n%s" % (" ".join(c), "FAILED" if p.returncode else "ok", text if p.returncode or "-v" in sys.argv else "".join(x + "\n" for x in text.splitlines() if x.startswith("ok"))))
         bad += p.returncode != 0
     sys.exit("FAILED: %d" % bad if bad else print("all stories passed"))
-STORY, CPU = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "A15"
+STORY, UNIT = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "3.2"
+assert STORY in STORIES and UNIT in ("3.0", "3.2")
 APP, DATA = "\\HDD3\\Qt\\0x000000dd\\app\\", "\\HDD3\\Qt\\0x000000dd\\data\\"
 STUBS, HEAP, STACKS, BACK, VIDEO, APART = 0x70000000, 0x20000000, 0x60000000, 0x700FFF00, 0x30000000, 0x20000000
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
-uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A9 if CPU == "A9" else UC_CPU_ARM_CORTEX_A15)
+uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A9 if UNIT == "3.0" else UC_CPU_ARM_CORTEX_A15)
 uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20)); uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
 u32 = lambda a: struct.unpack("<I", uc.mem_read(a, 4))[0]
 i32 = lambda a: struct.unpack("<i", uc.mem_read(a, 4))[0]
@@ -92,33 +96,34 @@ uc.mem_map(base, (room + 0xFFF) & ~0xFFF)
 
 # ---- the display ----
 class Dtd:
-    """the display unit as DTD.dll has it, and the car's map on plane 2"""
+    """the display unit as this unit's DTD.dll has it, and the car's map on plane 2"""
     CARS = [0x50000000, 0x50130000]
-    SHAPE = {0x1B0: 640, 0x1B2: 640, 0x1B3: 480, 0x1B4: 0, 0x1B5: 0}
+    # the driver's numbers of plane 2's registers P2DSXR, P2DSYR, P2DPXR, P2DPYR, P2DSA0R, P2DSA1R, and of the second output's DS2PR
+    WIDE, HIGH, X, Y, FIRST, SECOND, ORDER = (0x1B0, 0x1B1, 0x1B2, 0x1B3, 0x1B4, 0x1B5, 0x274) if UNIT == "3.0" else (0x1B2, 0x1B3, 0x1B4, 0x1B5, 0x1B6, 0x1B7, 0x27D)
     regs = {r: 0x1000 + r for r in range(0x170, 0x298)}
-    regs.update(SHAPE); regs.update({0x1AF: 0x1, 0x1B6: CARS[0], 0x1B7: CARS[1], 0x27C: 0x7531, 0x27D: 0x20, 0x284: 40, 0x285: 680, 0x286: 20, 0x287: 500, 0x288: 800, 0x28A: 525})
+    regs.update({WIDE: 640, HIGH: 480, X: 0, Y: 0, FIRST: CARS[0], SECOND: CARS[1], ORDER: 0x20})
     before = dict(regs)
-    pieces, writes, shows, version = {}, 0, 0, "11.103"
+    pieces, writes, shows, version = {}, 0, 0, "11.37" if UNIT == "3.0" else "11.103"
     settings = {"DriverDisplaySkin": 1, "DriverDisplayBackGround": 2, "CombinedInstrument": 1 if STORY == "small" else 2, "ScreenThemesOrSkins": 4}
 
     def picture():
-        a = Dtd.regs[0x1B6]
-        n = Dtd.regs[0x1B0] * Dtd.regs[0x1B3] * 4
+        a = Dtd.regs[Dtd.FIRST]
+        n = Dtd.regs[Dtd.WIDE] * Dtd.regs[Dtd.HIGH] * 4
         return a, bytes(uc.mem_read(a - APART, n))
     def mine(): return [a for a, n in Dtd.pieces.values()]
-    def car(): return all(Dtd.regs[r] == Dtd.before[r] for r in Dtd.regs if r != 0x27D) and not Dtd.pieces
+    def car(): return all(Dtd.regs[r] == Dtd.before[r] for r in Dtd.regs if r != Dtd.ORDER) and not Dtd.pieces
 
     def write(b):
         n = b[0]; assert len(b) == 1 + 3 * n and n == 2, b
         for i in range(n):
             r, v, mask = b[1 + 3 * i:4 + 3 * i]
             assert mask == 0xFFFFFFFF
-            assert r in (0x1B6, 0x1B7) and (v in Dtd.CARS or v in Dtd.mine()), "register %x = %x" % (r, v)
+            assert r in (Dtd.FIRST, Dtd.SECOND) and (v in Dtd.CARS or v in Dtd.mine()), "register %x = %x" % (r, v)
             Dtd.regs[r] = v
         Dtd.writes += 1
-        a = Dtd.regs[0x1B6]                              # what is shown lies wholly in memory that is there
+        a = Dtd.regs[Dtd.FIRST]                          # what is shown lies wholly in memory that is there
         have = 640 * 480 * 4 if a in Dtd.CARS else [m for x, m in Dtd.pieces.values() if x == a][0]
-        assert Dtd.regs[0x1B0] * Dtd.regs[0x1B3] * 4 <= have, "the display reads past the end of its buffer"
+        assert Dtd.regs[Dtd.WIDE] * Dtd.regs[Dtd.HIGH] * 4 <= have, "the display reads past the end of its buffer"
 
 
 class Thread:
@@ -193,14 +198,14 @@ def call_of(n):
         assert len(out) < 1024
         uc.mem_write(arg(0), out.encode("utf-16le") + b"\0\0"); r = len(out)
     elif n == "VirtualQuery": a = arg(0); w32(arg(1), VIDEO, VIDEO, 4, 0x02000000, 0x1000, 4, 0); r = 28; assert VIDEO <= a < VIDEO + 0x02000000
+    elif n == "memcpy": uc.mem_write(arg(0), bytes(uc.mem_read(arg(1), arg(2)))); r = arg(0)
     # the display's driver
     elif n == "DeviceIoControl":
         assert handles[arg(0)] == "DTD1:"
         code, a, k = arg(1), arg(2), arg(3)
-        if code == 0x12090003: r = wstr(a) == Dtd.version
+        if code == 0x12090003: r = bytes(uc.mem_read(a, k)) == (Dtd.version + "\0").encode("utf-16le")
         elif code == 0x8000000C:
-            assert k == 4 and arg(5) == 4 and 0x170 <= u32(a) < 0x298, "register %x" % u32(a)
-            assert u32(a) not in (0x173, 0x281), "read of a register that is only for writing"
+            assert k == 4 and arg(5) == 4 and u32(a) in (Dtd.FIRST, Dtd.SECOND, Dtd.ORDER), "register %x" % u32(a)
             assert STORY != "other-driver"
             w32(arg(4), Dtd.regs[u32(a)]); w32(arg(6), 4); r = 1
         elif code == 0x80000008: Dtd.write(struct.unpack("<%dI" % (k // 4), uc.mem_read(a, k))); r = 1
@@ -210,12 +215,12 @@ def call_of(n):
     elif n == "?GetWidth@NSurface@@QAAHXZ": r = 640
     elif n == "?GetHeight@NSurface@@QAAHXZ": r = 480
     elif n == "?GetCurrentDisplayingAddress@NSurface@@QAAKXZ": r = Dtd.CARS[1]
-    elif n == "?Show@NPrimarySurface@@QAAXH@Z": assert arg(1) == 0xFFFFFFFF; Dtd.shows += 1; Dtd.regs[0x27D] |= 0x20
+    elif n == "?Show@NPrimarySurface@@QAAXH@Z": assert arg(1) == 0xFFFFFFFF; Dtd.shows += 1; Dtd.regs[Dtd.ORDER] = Dtd.regs[Dtd.ORDER] & ~0xF0 | 0x20
     elif n == "NGFX_CreatePixmapSurface" and STORY == "no-memory" and Dtd.pieces: r = 0
     elif n == "NGFX_CreatePixmapSurface":
         size = arg(0) * arg(1) * 4; a = 0x50000000 + 0x400000 * next(i for i in range(1, 8) if not any(x == 0x50000000 + 0x400000 * i for x, _ in Dtd.pieces.values()))
         r = 0x9000 + len(Dtd.pieces) * 16 + (a >> 22 & 0xF) * 256; Dtd.pieces[r] = (a, size)
-    elif n == "NGFX_DeletePixmapSurface": a = Dtd.pieces[arg(0)][0]; assert a not in (Dtd.regs[0x1B6], Dtd.regs[0x1B7]), "memory is freed that is on show"; del Dtd.pieces[arg(0)]; r = 1
+    elif n == "NGFX_DeletePixmapSurface": a = Dtd.pieces[arg(0)][0]; assert a not in (Dtd.regs[Dtd.FIRST], Dtd.regs[Dtd.SECOND]), "memory is freed that is on show"; del Dtd.pieces[arg(0)]; r = 1
     elif n == "?GetCurrent3DRenderAddress@NSurface@@QAAKXZ": r = Dtd.pieces[arg(0)][0]
     elif n == "?Open@NUGMAccess@@QAAHKKPAK@Z": assert (arg(1), arg(2)) in Dtd.pieces.values(); w32(arg(3), arg(1) - APART); r = 1
     elif n == "NGFX_GetSurfaceInfo": assert (arg(0), arg(1)) == (0, 1); w32(arg(2), 640, 480, 0, Dtd.CARS[1] - APART, Dtd.CARS[0] - APART, 0)
@@ -372,8 +377,8 @@ def small(p): return b"".join(p[y * 2560:y * 2560 + 2560:8] for y in range(0, 48
 
 
 if STORY == "other-driver": Dtd.version = "11.200"
-if STORY == "other-app": Dtd.regs[0x1B6] = Dtd.regs[0x1B7] = 0x55500000; Dtd.before = dict(Dtd.regs)
-if STORY == "hidden": Dtd.regs[0x27D] = 0
+if STORY == "other-app": Dtd.regs[Dtd.FIRST] = Dtd.regs[Dtd.SECOND] = 0x55500000; Dtd.before = dict(Dtd.regs)
+if STORY == "hidden": Dtd.regs[Dtd.ORDER] = 0
 OWN = DATA + "display.own"
 boot()
 check("it reaches the event loop", stopped == "exec")
@@ -392,8 +397,9 @@ elif STORY == "pictures":
     for i, f in enumerate(("grid", "colours", "white"), 1):  # one after the other, without taking it off
         tap(i); advance(400)
         want = Image.open(io.BytesIO(files[PIC + f + ".png"])).convert("RGBA").tobytes("raw", "BGRA")
-        check("%s: every point of it is on the driver display" % f, shown() == want and props["now"] == i and Dtd.regs[0x1B6] == Dtd.regs[0x1B7] and OWN in files)
+        check("%s: every point of it is on the driver display" % f, shown() == want and props["now"] == i and Dtd.regs[Dtd.FIRST] == Dtd.regs[Dtd.SECOND] and OWN in files)
     n = Dtd.writes; advance(5000); check("it stays, and nothing more is written", shown() == want and Dtd.writes == n)
+    check("the log says which unit it is", in_log("version %s, as on an IHU %s" % (Dtd.version, UNIT)))
     tap(3); advance(400); check("tapped again: the car's own is back, our memory and the note are gone", Dtd.car() and OWN not in files and props["now"] == 0)
     tap(1); advance(400); check("and it can be shown again", props["now"] == 1 and shown())
 elif STORY == "video":
@@ -446,13 +452,13 @@ elif STORY == "crash":
     tap(1); advance(1000); check("and nothing more is shown", Dtd.writes == n)
 elif STORY == "hidden":
     uc.mem_write(VIDEO, b"\x11" * 1000)
-    tap(1); advance(500); check("the plane is put on the display", Dtd.shows == 1 and shown())
+    tap(1); advance(500); check("the plane is put on the display", Dtd.shows == 1 and Dtd.regs[Dtd.ORDER] == 0x20 and shown())
     tap(1); advance(500); check("and left black", Dtd.car() and bytes(uc.mem_read(VIDEO, 1000)) == bytes(1000))
 elif STORY == "taken":
     tap(1); advance(500)
-    Dtd.regs[0x1B6], Dtd.regs[0x1B7] = Dtd.CARS; advance(300)
-    check("taken back once: ours again", Dtd.regs[0x1B6] in Dtd.mine())
-    for _ in range(3): Dtd.regs[0x1B6], Dtd.regs[0x1B7] = Dtd.CARS; advance(300)
+    Dtd.regs[Dtd.FIRST], Dtd.regs[Dtd.SECOND] = Dtd.CARS; advance(300)
+    check("taken back once: ours again", Dtd.regs[Dtd.FIRST] in Dtd.mine())
+    for _ in range(3): Dtd.regs[Dtd.FIRST], Dtd.regs[Dtd.SECOND] = Dtd.CARS; advance(300)
     advance(300); check("again and again: the car keeps it: %s" % props["note"], Dtd.car() and props["now"] == 0 and "took" in props["note"])
 elif STORY in ("other-app", "other-driver", "small", "no-note", "no-memory", "bad-files"):
     for what in (1, 3, 4) if STORY == "bad-files" else (1, 4):

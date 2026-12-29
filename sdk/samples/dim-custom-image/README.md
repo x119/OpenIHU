@@ -15,10 +15,31 @@ Tap a tile and it appears on the driver display, where the car's navigation map 
 |---|---|
 | **You can** | fill the map area of the 12.3-inch driver display, 640 x 480 pixels, with anything you draw, including moving pictures |
 | **You cannot** | draw over the dials or make the map area larger. The head unit only sends this one 640 x 480 picture; everything around it appears to be drawn by the driver display's own computer |
-| **Head unit** | IHU 3.2 with display driver 11.103. The app checks the driver version and stops if it is another. Not tried on an IHU 3.0 or 3.1 |
+| **Head unit** | IHU 3.0, and IHU 3.1 and 3.2. They are not the same inside: see [Which head unit](#which-head-unit-one-size-does-not-fit-all) |
 | **8-inch driver display** | not supported, it shows no map. The app says so and does nothing |
 
-**Tested so far:** an earlier version (0.1.0) showed its test pictures in one car with an IHU 3.2, and the car's map came back each time. Version 1.0.0 and its video have only run in the emulator tests, not in a car.
+**Tested so far:** an earlier version (0.1.0) showed its test pictures in one car with an IHU 3.2, and the car's map came back each time. Version 1.0.1 and the video have not been in a car yet.
+
+**No version of this app has been in a car with an IHU 3.0 or 3.1.** What it needs to know about the 3.0 was read from the firmware. In an ARM emulator the finished program was also run against the graphics library and display driver out of the firmware of both units, and there the right registers of the display hardware were written and put back. That says nothing about how fast it is, or what the driver display makes of the picture.
+
+## Which head unit: one size does not fit all
+
+"IHU" is not one computer. The **IHU 3.1 and 3.2 are the same** for an app like this one; the **IHU 3.0 is an older one** with another processor and another display driver. Something that works on one can fail on the other, or keep the unit from working properly.
+
+| | IHU 3.0 | IHU 3.1 and 3.2 |
+|---|---|---|
+| Chip | Renesas R-Car H1 | Renesas R-Car H2 |
+| Processor | Cortex-A9 | Cortex-A15 |
+| Graphics | PowerVR SGX | PowerVR RGX |
+| Display driver | 11.37 | 11.103 |
+| Registers with the map's addresses | `0x1B4`, `0x1B5` | `0x1B6`, `0x1B7` |
+| Register with the order of the planes | `0x274` | `0x27D` |
+
+The right column was read from an IHU 3.2. For your own app this means:
+
+- **Build for the Cortex-A9.** The Cortex-A15 runs that too, but not the other way round: it has instructions, such as whole-number division, that end a program on an IHU 3.0. `build.py` does this, so one VBF is enough for all three.
+- **Never copy register numbers from one unit to the other.** On an IHU 3.0, `0x1B6` exists but is a different register.
+- **An IHU 3.0 can only support one hardware video stream.** Do not plan on decoding a second one in hardware beside it. The video in this app does not use one: the processor unpacks it.
 
 ## Try it
 
@@ -42,7 +63,7 @@ The car's map also comes back when the video ends, when the car drives off, and 
 The navigation draws its map into two buffers in video memory. The display hardware shows them as **plane 2** on its second output, which goes to the driver display. Two registers hold the addresses of those buffers. Point them at your own memory, and your picture is shown instead:
 
 ```
-                       registers 0x1B6, 0x1B7
+                       plane 2's two registers
  navigation's buffers  ─────────╳
                                  ├──► plane 2 ──► second output ──► driver display
  your buffers          ─────────┘
@@ -69,16 +90,16 @@ All of this is in [`src/display.c`](src/display.c), in this order:
 
 | Code | Does | Input |
 |---|---|---|
-| `0x12090003` | checks the version | the text `L"11.103"`; the call fails if the driver is another |
+| `0x12090003` | checks the version | the text `L"11.103"` or `L"11.37"`, with its closing zero; the call fails if the driver is another |
 | `0x8000000C` | reads a register | its number (32 bits); 32 bits come back |
 | `0x80000008` | writes registers | how many, then number, value and mask (`0xFFFFFFFF`) for each |
 
-| Register | Holds |
-|---|---|
-| `0x1B6`, `0x1B7` | the addresses of plane 2's two buffers |
-| `0x27D` | the planes on the second output. `(value & 0xF0) == 0x20`: the map plane is showing. The app only reads this one |
+| Register | IHU 3.0 | IHU 3.1 and 3.2 | Holds |
+|---|---|---|---|
+| P2DSA0R, P2DSA1R | `0x1B4`, `0x1B5` | `0x1B6`, `0x1B7` | the addresses of plane 2's two buffers |
+| DS2PR | `0x274` | `0x27D` | the planes on the second output. `(value & 0xF0) == 0x20`: the map plane is showing. The app only reads this one |
 
-The numbers are the driver's own, not addresses from the chip's manual. If the navigation has hidden its plane, the app shows it with `NPrimarySurface::Show(-1)`, after its own picture is in place.
+The numbers are the driver's own, not addresses from the chip's manual, and [they differ between the units](#which-head-unit-one-size-does-not-fit-all). The calls themselves are the same on both. If the navigation has hidden its plane, the app shows it with `NPrimarySurface::Show(-1)`, after its own picture is in place.
 
 ### The picture
 
@@ -157,7 +178,7 @@ python build.py car <XX>      build/car/*.vbf for a USB stick
 
 `<XX>` is two capital letters. The unit skips a file whose letters it already has, so use new ones each time; `python build.py` without arguments says more.
 
-The emulator tests run the real program file against a stand-in for the display driver, which rejects every write that the app must not make. They cover crashes, killed runs, another app on the display, a different driver version and more. They cannot show that a real car answers in the same way.
+The emulator tests run the real program file on both processors, against a stand-in for each unit's display driver, which rejects every write that the app must not make. They cover crashes, killed runs, another app on the display, a different driver version and more. They cannot show that a real car answers in the same way.
 
 ### Your own pictures and video
 
