@@ -2,6 +2,8 @@
 
 Build new apps for the Volvo SPA "Sensus" infotainment head unit (IHU: Mitsubishi
 PCB-NAVI-A, Renesas R-Car H2 / Cortex-A15, Windows Embedded Compact 7 on ARM).
+The IHU 3.0 has an R-Car H1 / Cortex-A9 instead, and programs from the default
+build can stop there: see [docs/toolchain.md](docs/toolchain.md#ihu-30).
 
 Volvo has switched off the Sensus connected apps (Local Search, Weather,
 Wikilocation, Yelp, Internet Maps). OpenIHU is a community effort to build new

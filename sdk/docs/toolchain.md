@@ -1,6 +1,7 @@
 # Toolchain
 
-The IHU runs Windows Embedded Compact 7 on a Renesas R-Car H2 (Cortex-A15).
+The IHU runs Windows Embedded Compact 7 on a Renesas R-Car H2 (Cortex-A15), or
+on an R-Car H1 (Cortex-A9) in the [IHU 3.0](#ihu-30).
 Microsoft's own CE7 compilers are hard to get, so the SDK uses stock LLVM:
 `clang` + `lld-link`, with a few small Python post-link tools. Everything runs
 on Linux or macOS.
@@ -22,6 +23,13 @@ Why each odd one is there:
 | `-mfpu=vfpv4-d16`, `-mno-unaligned-access`, `-fno-vectorize`, `-fno-slp-vectorize` | No NEON and no unaligned access. Newer QEMU builds (and possibly the real unit) raise alignment faults. |
 | `-fshort-wchar` | Windows `wchar_t` is 16 bits. |
 | `-mno-stack-arg-probe`, `-fno-stack-protector` | No `__chkstk` / security cookie helpers. |
+
+### IHU 3.0
+
+The flags above are for the Cortex-A15. The Cortex-A9 in the IHU 3.0 has no
+`sdiv`/`udiv` and no VFPv4, so a program that uses them stops there. The A15 runs
+A9 code, so one build can serve both: see `build.py` and `ihu/toolchain.py` in
+[`samples/dim-custom-image`](../samples/dim-custom-image/).
 
 ## Link
 
