@@ -1,0 +1,77 @@
+# What the app takes from the unit's own DLLs (MSVC-mangled).
+# A line ending in " data" is a variable, reached through its __imp_ slot.
+# The unit's DLLs are known to export every name here.
+@dll Qt5Core.dll
+??1QByteArray@@QAA@XZ
+?qUncompress@@YA?AVQByteArray@@PBEH@Z
+??1QString@@QAA@XZ
+?fromWCharArray@QString@@SA?AV1@PBGH@Z
+?utf16@QString@@QBAPBGXZ
+?qInstallMessageHandler@@YAP6AXW4QtMsgType@@ABVQMessageLogContext@@ABVQString@@@ZP6AX012@Z@Z
+??1QUrl@@QAA@XZ
+?fromLocalFile@QUrl@@SA?AV1@ABVQString@@@Z
+??0QObject@@QAA@PAV0@@Z
+??1QObject@@UAA@XZ
+?qt_metacall@QObject@@UAAHW4Call@QMetaObject@@HPAPAX@Z
+?qt_metacast@QObject@@UAAPAXPBD@Z
+?event@QObject@@UAA_NPAVQEvent@@@Z
+?eventFilter@QObject@@UAA_NPAV1@PAVQEvent@@@Z
+?installEventFilter@QObject@@QAAXPAV1@@Z
+?type@QEvent@@QBA?AW4Type@1@XZ
+?childEvent@QObject@@MAAXPAVQChildEvent@@@Z
+?customEvent@QObject@@MAAXPAVQEvent@@@Z
+?connectNotify@QObject@@MAAXABVQMetaMethod@@@Z
+?disconnectNotify@QObject@@MAAXABVQMetaMethod@@@Z
+?connect@QObject@@SA?AVConnection@QMetaObject@@PBV1@PBD01W4ConnectionType@Qt@@@Z
+??1Connection@QMetaObject@@QAA@XZ
+?startTimer@QObject@@QAAHHW4TimerType@Qt@@@Z
+?killTimer@QObject@@QAAXH@Z
+?setProperty@QObject@@QAA_NPBDABVQVariant@@@Z
+??0QVariant@@QAA@H@Z
+??0QVariant@@QAA@ABVQString@@@Z
+?timerId@QTimerEvent@@QBAHXZ
+??1QVariant@@QAA@XZ
+?staticMetaObject@QObject@@2UQMetaObject@@B data
+@dll Qt5Gui.dll
+??0QImage@@QAA@ABVQString@@PBD@Z
+??1QImage@@UAA@XZ
+?isNull@QImage@@QBA_NXZ
+?width@QImage@@QBAHXZ
+?height@QImage@@QBAHXZ
+?bytesPerLine@QImage@@QBAHXZ
+?constBits@QImage@@QBAPBEXZ
+??0QGuiApplication@@QAA@AAHPAPADH@Z
+?exec@QGuiApplication@@SAHXZ
+?key@QKeyEvent@@QBAHXZ
+?isAutoRepeat@QKeyEvent@@QBA_NXZ
+?show@QWindow@@QAAXXZ
+?hide@QWindow@@QAAXXZ
+?requestActivate@QWindow@@QAAXXZ
+?resize@QWindow@@QAAXHH@Z
+?requestedFormat@QWindow@@QBA?AVQSurfaceFormat@@XZ
+?setFormat@QWindow@@QAAXABVQSurfaceFormat@@@Z
+?setSamples@QSurfaceFormat@@QAAXH@Z
+??1QSurfaceFormat@@QAA@XZ
+??0QColor@@QAA@W4GlobalColor@Qt@@@Z
+@dll Qt5Qml.dll
+?addImportPath@QQmlEngine@@QAAXABVQString@@@Z
+@dll Qt5Quick.dll
+??0QQuickView@@QAA@PAVQWindow@@@Z
+?setSource@QQuickView@@QAAXABVQUrl@@@Z
+?setResizeMode@QQuickView@@QAAXW4ResizeMode@1@@Z
+?engine@QQuickView@@QBAPAVQQmlEngine@@XZ
+?rootObject@QQuickView@@QBAPAVQQuickItem@@XZ
+?setColor@QQuickWindow@@QAAXABVQColor@@@Z
+?setClearBeforeRendering@QQuickWindow@@QAAX_N@Z
+?update@QQuickWindow@@QAAXXZ
+# Loaded while running: this DLL itself needs debug libraries
+# (Qt5Cored.dll, msvcr90d.dll) that the unit's firmware files do not contain, and a program that
+# names it in its import table does not start at all where it cannot be loaded.
+@late IVIExtension.dll
+??0QIVIBuiltInSystemUI@@QAA@XZ
+?getWidgetAttribute@QIVIBuiltInSystemUI@@QBA?AUSystemUI_LayoutInfo@@XZ
+?reportDidSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4DrawingResult@1@@Z
+?reportWillSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4PausingResult@1@@Z
+?requestGetStartUpInformation@QIVIBuiltInSystemUI@@QBA?AUSystemUI_StartUpInfo@@XZ
+?requestFullScreenView@QIVIBuiltInSystemUI@@QBAXXZ
+?requestSwitchImageOperationOnTile@QIVIBuiltInSystemUI@@QAAX_N@Z
