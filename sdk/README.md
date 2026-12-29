@@ -47,7 +47,9 @@ crt/              crt0.c (entry point), ihulib.c (log, files, spawn)
 spec/             import specs: coredll / GLES2 / EGL (generated into lib/)
 runtime/ihuboot/  OpenIHU launcher started by the autostart hook
 runtime/qmlhost/  the QML host exe used as the view process of Qt tile apps
-samples/          hello-tile (native GLES2), hello-qml (Qt tile package)
+samples/          hello-tile (native GLES2), hello-qml (Qt tile package),
+                  dim-custom-image (your own picture on the driver display;
+                  built with its own build.py, see its README)
 tools/            ihu-genimports, ihu-cxximports, ihu-cefix, ihu-check,
                   ihu-autostart-patch, ihu-manifest, ihu-vbf
 emu/              helpers to try apps in the OpenIHU QEMU emulator
@@ -80,5 +82,6 @@ docs/             toolchain, native apps, Qt apps, deployment, system notes
 
 ## Licence
 
-The SDK's own code and docs: MIT (see `LICENSE`). Volvo, Qt and Microsoft
-names belong to their owners. sensus-sdk has its own terms.
+The SDK's own code and docs: MIT (see `LICENSE`). One exception:
+`samples/dim-custom-image/src/display.c` is GPL 3.0, see that sample's README.
+Volvo, Qt and Microsoft names belong to their owners. sensus-sdk has its own terms.
