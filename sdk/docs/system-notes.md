@@ -36,7 +36,7 @@ HMI (`NTF_requestSuppressHardkey`). Native apps see touch, but not wheel keys.
 ## Display and graphics
 
 * Centre display: portrait; the GL surface is 768 x 1024.
-* GPU: PowerVR (SGX on the R-Car H2), OpenGL ES 2.0 via `libEGL.dll` /
+* GPU: PowerVR (SGX on the IHU 3.0, RGX on the 3.2), OpenGL ES 2.0 via `libEGL.dll` /
   `libGLESv2.dll`. EGL 1.4. RGB565 window surfaces work.
 * Projection (CarPlay/Android Auto) and the driver display have their own
   pipelines; apps don't draw there.
