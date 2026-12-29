@@ -49,7 +49,9 @@ runtime/ihuboot/  OpenIHU launcher started by the autostart hook
 runtime/qmlhost/  the QML host exe used as the view process of Qt tile apps
 samples/          hello-tile (native GLES2), hello-qml (Qt tile package),
                   dim-custom-image (your own picture on the driver display;
-                  built with its own build.py, see its README)
+                  built with its own build.py, see its README),
+                  internet-requests (HTTP and HTTPS requests from an app;
+                  also built with its own build.py)
 tools/            ihu-genimports, ihu-cxximports, ihu-cefix, ihu-check,
                   ihu-autostart-patch, ihu-manifest, ihu-vbf
 emu/              helpers to try apps in the OpenIHU QEMU emulator
@@ -82,6 +84,8 @@ docs/             toolchain, native apps, Qt apps, deployment, system notes
 
 ## Licence
 
-The SDK's own code and docs: MIT (see `LICENSE`). One exception:
+The SDK's own code and docs: MIT (see `LICENSE`). Exceptions:
 `samples/dim-custom-image/src/display.c` is GPL 3.0, see that sample's README.
+`samples/internet-requests` includes BearSSL (MIT, Thomas Pornin) and Mozilla's
+certificate list (MPL 2.0), see its `licenses` folder.
 Volvo, Qt and Microsoft names belong to their owners. sensus-sdk has its own terms.
