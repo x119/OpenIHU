@@ -18,7 +18,7 @@ The zip holds:
 | `<View>.exe` | the view process: a Qt 5.1 C++ program that shows `qml/main.qml` |
 | `qml/main.qml` + your QML/JS | the app itself |
 | `SpaComponents/` | Volvo's QML component set, used by the factory apps (not in this SDK; copy it from a package on your own unit if you use it) |
-| `app_pane.png` 84x84, `icon.png` 84x84, `mini.png` 80x80, `tile_icon.png` 176x176 | icons |
+| `app_pane.png` 84x84, `icon.png` 84x84, `mini.png` 80x80, `tile_icon.png` 176x176 | icons; keep the picture to about 70% of the size, centred on a transparent background, or it can touch the app's name in the menu |
 | `languages/` | optional Qt `.qm` translations |
 
 ### ManifestFile.ini
