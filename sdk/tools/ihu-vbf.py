@@ -49,13 +49,19 @@ def unpack(path, out):
     blocks = info(path)
     name = next(p for a, p, c in blocks if a == ADDR_NAME).decode()
     z = next(p for a, p, c in blocks if a == ADDR_ZIP)
-    os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, name), 'wb').write(z)
+    # the name and the zip come from the file: check both before anything is written
+    if name in ('', '.', '..', 'pkg') or any(c in name for c in '/\\:\0'):
+        sys.exit('unsafe block name in VBF: %r' % name)
+    copy, pkg = os.path.join(out, name), os.path.join(out, 'pkg')
+    if os.path.islink(copy):
+        sys.exit('refusing to write through a symlink: ' + copy)
     with zipfile.ZipFile(io.BytesIO(z)) as zf:
         for n in zf.namelist():
-            dst = os.path.realpath(os.path.join(out, 'pkg', n))
-            if not dst.startswith(os.path.realpath(os.path.join(out, 'pkg')) + os.sep):
+            dst = os.path.realpath(os.path.join(pkg, n))
+            if not dst.startswith(os.path.realpath(pkg) + os.sep):
                 sys.exit('unsafe path in zip: ' + n)
+        os.makedirs(out, exist_ok=True)
+        open(copy, 'wb').write(z)
         zf.extractall(os.path.join(out, 'pkg'))
     print('extracted to', os.path.join(out, 'pkg'))
 

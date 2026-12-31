@@ -48,6 +48,7 @@ def main():
         return
     if cmd == 'pack':
         d, outp = sys.argv[3], sys.argv[4]
+        if os.path.lexists(outp): sys.exit(f'{outp} already exists: delete it or choose another name')
         for i, blk in enumerate(blocks):
             a, comp, c = blk
             p = os.path.join(d, f'block{i}.bin')
@@ -67,7 +68,7 @@ def main():
             print(f'block {i}: re-encoding')
             blk[1] = L.lzss_splice(comp, old, new); blk[2] = L.crc16(new)
         out = L.vbf_build(hdr, blocks); L.vbf_parse(out)
-        open(outp, 'wb').write(out); print('wrote', outp, len(out))
+        open(outp, 'xb').write(out); print('wrote', outp, len(out))
         return
     sys.exit(__doc__)
 
