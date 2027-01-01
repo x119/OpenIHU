@@ -23,17 +23,18 @@ The zip holds:
 
 ### ManifestFile.ini
 
-UTF-16LE with BOM, CR CR LF line ends (that's what the factory packages use;
+UTF-16LE with BOM and plain LF line ends (the factory packages have CR CR LF;
 plain ASCII is also reported to work). `tools/ihu-manifest.py` writes it from a
 short `app.conf`:
 
 ```ini
-PackageID       = 0x4F490001     ; unique per app
+PackageID       = 0x000000FF     ; unique per app, from 0x50 to 0xFF
 PartNumber      = 49000001AA     ; 8 digits + 2 letters; also the VBF part number
 ApplicationName = Hello Tile
 Category        = 3              ; 0 navigation, 1 media, 2 telephony, 3 other
 ViewProcess     = HelloTile.exe
-Version         = 100
+Version         = 100            ; the number units compare
+VersionName     = 1.0.0          ; the version shown to people
 MemoryKB        = 10240
 AudioPriority   = 1
 MaximizedTile   = 1
@@ -46,7 +47,14 @@ Keys in the real file: `FormatVersion=4`, `PackageID`, `PartNumber`,
 `ServiceProcessName1..4`, `ViewProcessName`, `ApplicationName`, one
 `[ApplicationName<LANG>]` section per language, and `[Framework] AppIcon`.
 
-**Pick unique IDs.** OpenIHU suggests PackageIDs `0x4F49xxxx` ("OI") and part
+The tool also writes `LegacyName`, the `[TTSName<LANG>]` sections and, under
+`[Framework]`, `AppStatus = "Debug"`, `IhuGenerations = "ALL"` and
+`BuildVersion`. Apps known to start on a unit have this layout; with an earlier
+one, a tile was there but did not open. Which of the differences matters is not
+known, so keep them all.
+
+**Pick unique IDs.** Take a PackageID from `0x50` to `0xFF` that no other app
+has: the community apps known to start use this range. OpenIHU suggests part
 numbers `49xxxxxxAA`. Ask on the OpenIHU channels before you publish one, so two
 apps don't collide. Never reuse a factory app's IDs.
 

@@ -2,18 +2,20 @@
 """OpenIHU SDK - writes ManifestFile.ini for an IHU Qt app package.
 
 Input: a small app.conf (key = value), e.g.
-    PackageID        = 0x4F490001      ; pick a unique 32-bit ID (OpenIHU range: 0x4F49xxxx)
+    PackageID        = 0x000000FF      ; an unused ID from 0x50 to 0xFF
     PartNumber       = 49000001AA      ; 8 digits + 2 letters, also the VBF part number
     ApplicationName  = Hello Tile
     Category         = 3               ; 0 navigation, 1 media, 2 telephony, 3 other
     ViewProcess      = HelloTile.exe
-    Version          = 100
+    Version          = 100             ; the number units compare
+    VersionName      = 1.0.0           ; the version shown to people
     MemoryKB         = 10240
     AudioPriority    = 1               ; 0 media, 1 other, 2 navi, 3 tel
     MaximizedTile    = 1
 
-Output: UTF-16LE (BOM) INI with every key the IHU marks !MANDATORY!, in the
-same layout as the factory packages (lines end in CR CR LF, as theirs do).
+Output: UTF-16LE (BOM) INI with every key the IHU marks !MANDATORY!. Line ends
+(plain LF), AppStatus "Debug" and the extra keys are those of the apps that are
+known to start on a unit, as in samples/dim-custom-image/ihu/manifest.py.
 """
 import re, sys
 
@@ -21,6 +23,10 @@ LANGS = ('ARABIC BULGARIAN CHINESE_SIMPLIFIED CHINESE_TRADITIONAL CHINESE_MANDAR
          'ENG_AU ENG_UK ENG_US ESTONIAN FINNISH FLEMISH FRENCH_CA FRENCH_EU GERMAN GREEK HUNGARIAN ITALIAN '
          'JAPANESE KOREAN LATVIAN LITHUANIAN NORWEGIAN POLISH PORT_BR PORT_EU ROMANIAN RUSSIAN SLOVAK '
          'SLOVENE SPANISH_EU SPANISH_US SWEDISH THAI TURKISH').split()
+# spelt as the unit's own packages spell them
+TTS_LANGS = ('ARABIC CHINESE_SIMPLIED CHINESE_TRADITIONAL DANISH DUTCH ENG_AU ENG_UK ENG_US FINNISH FLEMMISH '
+             'FRENCH_CA FRENCH_EU GERMAN ITALIAN JAPANESE KOREAN PORT_BR PORT_EU RUSSIAN SPANISH_EU SPANISH_US '
+             'SWEDISH').split()
 
 def main(conf, out):
     c = {}
@@ -58,12 +64,17 @@ def main(conf, out):
             L += ['ServiceProcessName%d\t\t= "%s"' % (i, c['ServiceProcess%d' % i]),
                   'ServicePriorityLevel%d\t= %s' % (i, c.get('ServicePriority%d' % i, '1'))]
     L += [';; !MANDATORY! EXE name managing GUI. (incl. extension)', 'ViewProcessName\t\t\t= "%s"' % c['ViewProcess'], '',
-          ';; !MANDATORY! Application name. (for Text display)', 'ApplicationName \t\t= "%s"' % c['ApplicationName'], '']
+          ';; !MANDATORY! Application name. (for Text display)', 'ApplicationName \t\t= "%s"' % c['ApplicationName'],
+          'LegacyName\t\t\t\t= "%s"' % c['ApplicationName'], '']
     for lg in LANGS:
         L += ['[ApplicationName%s]' % lg, 'ApplicationName                    = "%s"' % c['ApplicationName']]
-    L += ['', '[Framework]', 'AppStatus = "Release"', 'AppIcon = "%s"' % c.get('TileIcon', 'tile_icon.png'),
+    L.append('')
+    for lg in TTS_LANGS:
+        L += ['[TTSName%s]' % lg, 'ApplicationNameTTS = "%s"' % c['ApplicationName']]
+    L += ['', '[Framework]', 'BuildVersion = "v%s"' % c.get('VersionName', c.get('Version', '100')),
+          'IhuGenerations = "ALL"', 'AppStatus = "Debug"', 'AppIcon = "%s"' % c.get('TileIcon', 'tile_icon.png'),
           'EnableAnalytics = false', 'ProjectApplicationName = "%s"' % c['ApplicationName'], '']
-    open(out, 'wb').write('\r\r\n'.join(L).encode('utf-16'))   # 'utf-16' writes the FF FE BOM
+    open(out, 'wb').write('\n'.join(L).encode('utf-16'))   # 'utf-16' writes the FF FE BOM
     print('wrote %s (package 0x%08X, part %s)' % (out, pid, c['PartNumber']))
 
 if __name__ == '__main__':
