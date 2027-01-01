@@ -13,6 +13,7 @@
 ?addImportPath@QQmlEngine@@QAAXABVQString@@@Z
 @dll Qt5Quick.dll
 ??0QQuickView@@QAA@PAVQWindow@@@Z
+??1QQuickView@@UAA@XZ
 ?setSource@QQuickView@@QAAXABVQUrl@@@Z
 ?setResizeMode@QQuickView@@QAAXW4ResizeMode@1@@Z
 ?engine@QQuickView@@QBAPAVQQmlEngine@@XZ

@@ -31,6 +31,7 @@ class QQuickView /* : public QQuickWindow : public QWindow */ {
 public:
   enum ResizeMode { SizeViewToRootObject, SizeRootObjectToView };
   explicit QQuickView(QWindow *parent);
+  virtual ~QQuickView();                         /* placement new: call it as view->QQuickView::~QQuickView() */
   void setSource(const QUrl &url);
   void setResizeMode(ResizeMode mode);
   QQmlEngine *engine() const;

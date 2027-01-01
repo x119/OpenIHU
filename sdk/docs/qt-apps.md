@@ -103,6 +103,30 @@ starting point. Porting sensus-sdk's `HmiShellBridge` to it is the next step.
   `/SD2/APL/Qt/qml` (QtQuick 2.0, QtQuick.Window 2.0 ...).
 * Write QML against **QtQuick 2.0** only. No QtQuick.Controls.
 
+## Destroy the window before you exit
+
+The IHU has a limited number of slots for app windows. On a bench unit (IHU 3.2),
+an app that returned from `exec()` without destroying its `QQuickView` seemed to
+keep its slot until the unit restarted. When no slot is left, the next app still
+opens and looks normal, but closing it can restart the whole unit.
+
+So destroy the view after `exec()`, before the program ends:
+
+```cpp
+int rc = QGuiApplication::exec();
+view->QQuickView::~QQuickView();   // for a view made with placement new, as in qmlhost
+return rc;
+```
+
+* **Restart the unit after installing a fixed version.** Lost slots only come
+  back with a restart.
+* This keeps your app from using slots up. It does not help once they are gone:
+  destroying a window that did not get a slot is what seems to restart the unit.
+  The unit's own log then has the line
+  `Failed to install the display device interrupt handler` from when the app opened.
+* An app that crashes or is killed never gets this far, so it probably still
+  loses its slot.
+
 ## Installing
 
 See [deployment.md](deployment.md): flash the VBF as a new part with your VBF
