@@ -8,7 +8,7 @@ on Linux or macOS.
 ## Compiler flags (from `sdk.mk`)
 
 ```
---target=thumbv7-pc-windows-msvc -mcpu=cortex-a15 -mthumb -mfpu=vfpv4-d16
+--target=thumbv7-pc-windows-msvc -mcpu=cortex-a9 -mthumb -mfpu=vfpv3-d16
 -mno-unaligned-access -fno-vectorize -fno-slp-vectorize -mno-movt
 -ffreestanding -fno-builtin -fno-stack-protector -mno-stack-arg-probe -fshort-wchar
 ```
@@ -17,9 +17,9 @@ Why each odd one is there:
 
 | Flag | Reason |
 |---|---|
-| `-mcpu=cortex-a15` | The A15 has hardware divide, so clang inlines `sdiv/udiv` and needs no `__rt_sdiv` helper (CE's helpers are not exported the same way). |
+| `-mcpu=cortex-a9` | The IHU 3.0 has a Cortex-A9, and the Cortex-A15 of the 3.1 and 3.2 runs its code too. The A9 has no `sdiv/udiv`, so clang calls `__rt_sdiv` and `__rt_udiv`; `crt/divide.s` has them (CE's helpers are not exported the same way). |
 | `-mno-movt` | The CE7 loader rejects `IMAGE_REL_BASED_ARM_MOV32` relocations. With this flag every absolute address is a plain 32-bit word with a `HIGHLOW` reloc, which CE handles. |
-| `-mfpu=vfpv4-d16`, `-mno-unaligned-access`, `-fno-vectorize`, `-fno-slp-vectorize` | No NEON and no unaligned access. Newer QEMU builds (and possibly the real unit) raise alignment faults. |
+| `-mfpu=vfpv3-d16`, `-mno-unaligned-access`, `-fno-vectorize`, `-fno-slp-vectorize` | No NEON and no unaligned access. Newer QEMU builds (and possibly the real unit) raise alignment faults. VFPv4 would bring fused multiply-add, which the A9 lacks too. |
 | `-fshort-wchar` | Windows `wchar_t` is 16 bits. |
 | `-mno-stack-arg-probe`, `-fno-stack-protector` | No `__chkstk` / security cookie helpers. |
 
