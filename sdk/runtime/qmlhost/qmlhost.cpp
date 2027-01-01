@@ -24,7 +24,8 @@ extern "C" int ihu_main(void)
   ihu_log(L"[qmlhost] start, qml %s", path);
   if (!ihu_file_exists(path)) { ihu_log(L"[qmlhost] main.qml not found"); return 2; }
 
-  /* Qt objects live for the whole process; allocate generously, never free */
+  /* Qt objects live for the whole process; allocate generously, never free
+   * (the view is destroyed at the end, but its memory is left to the process) */
   new (ihu_alloc(1024)) QGuiApplication(argc, argv, 0x050100);
   ihu_log(L"[qmlhost] QGuiApplication up");
   QQuickView *view = new (ihu_alloc(1024)) QQuickView(0);
@@ -36,6 +37,9 @@ extern "C" int ihu_main(void)
   view->window()->show();
   ihu_log(L"[qmlhost] view shown, entering event loop");
   int rc = QGuiApplication::exec();
+  /* The IHU has a limited number of window slots, and one that is not given back
+   * seems to stay taken until the unit restarts. See docs/qt-apps.md. */
+  view->QQuickView::~QQuickView();
   ihu_log(L"[qmlhost] exit %d", rc);
   return rc;
 }
