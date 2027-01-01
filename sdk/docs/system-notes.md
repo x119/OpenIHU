@@ -38,8 +38,9 @@ HMI (`NTF_requestSuppressHardkey`). Native apps see touch, but not wheel keys.
 * Centre display: portrait; the GL surface is 768 x 1024.
 * GPU: PowerVR (SGX on the R-Car H2), OpenGL ES 2.0 via `libEGL.dll` /
   `libGLESv2.dll`. EGL 1.4. RGB565 window surfaces work.
-* Projection (CarPlay/Android Auto) and the driver display have their own
-  pipelines; apps don't draw there.
+* Projection (CarPlay/Android Auto) has its own pipeline; apps don't draw there.
+* The driver display's map area (12.3-inch display, 640 x 480) can show an app's
+  picture: see [samples/dim-custom-image](../samples/dim-custom-image/).
 
 ## coredll
 

@@ -20,7 +20,7 @@ ones that work. This SDK is the starting kit.
 | Launched by | the IHU's app manager (QtArbiter) | the OpenIHU autostart hook |
 | Delivered as | a new **APP VBF** with its own part number | files in `\SD2\APL\OpenIHU\` (app-partition VBF) |
 | View exe built with | [sensus-sdk](https://github.com/sls13n/sensus-sdk) (MSVC 2008 + Qt 5.1 CE7, device-tested by its author) or this SDK's experimental clang `qmlhost` | this SDK (clang, Linux/macOS) |
-| Status | package format verified against a factory app VBF; **install of an OpenIHU VBF on a car not yet confirmed** | **runs in the emulator** (launcher + GLES2 sample); car untested |
+| Status | package format verified against a factory app VBF; apps built with this toolchain and a fuller view exe **have run on an IHU 3.2**; `qmlhost` and a VBF from `ihu-vbf.py` not yet confirmed on a car | **runs in the emulator** (launcher + GLES2 sample); car untested |
 
 Read [docs/qt-apps.md](docs/qt-apps.md) or [docs/native-apps.md](docs/native-apps.md).
 

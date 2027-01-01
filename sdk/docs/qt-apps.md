@@ -96,6 +96,12 @@ It does **not** do the widget-state handshake yet, and it has not run on a unit
 or in the emulator (QtArbiter doesn't start in the emulator). Treat it as a
 starting point. Porting sensus-sdk's `HmiShellBridge` to it is the next step.
 
+Until then, a view exe that does the handshake and builds with this SDK's
+toolchain is `host/tile.cpp` in
+[sensus-kit](https://github.com/AYastrebov/sensus-kit) (MIT). The view exes of
+[dim-custom-image](../samples/dim-custom-image/) and
+[internet-requests](../samples/internet-requests/) do it too (`src/shell.cpp`).
+
 ## Qt on the unit
 
 * Qt **5.1.0**, MSVC 2008 ABI, `wchar_t` = `unsigned short`, `qreal` = `float`.
@@ -107,5 +113,6 @@ starting point. Porting sensus-sdk's `HmiShellBridge` to it is the next step.
 
 See [deployment.md](deployment.md): flash the VBF as a new part with your VBF
 flashing tool. Status: the package format and the VBF checksums are verified
-against a factory app VBF; **installing an OpenIHU app VBF on a car has not been
-confirmed yet.**
+against a factory app VBF; **installing a VBF from `ihu-vbf.py` on a car has not
+been confirmed yet.** Apps built with this SDK's toolchain and packed by other
+tools have been installed and run on an IHU 3.2.

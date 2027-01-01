@@ -23,7 +23,8 @@ affiliated with their makers.
 
 Flash it like any other part. After the
 flash, QtArbiter installs the package and the tile appears (expected; not yet
-confirmed with an OpenIHU package).
+confirmed with a VBF from this tool. Apps built with this SDK's toolchain and
+packed by other tools have been installed and run on an IHU 3.2).
 
 Check a VBF before flashing:
 
