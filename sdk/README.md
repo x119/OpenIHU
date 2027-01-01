@@ -43,7 +43,8 @@ make            # builds lib/ (import libs + thunks), the runtime and all sample
 
 ```
 include/ihu/      ce.h (Win32/CE subset), egl.h, gles2.h, ihu.h (helpers)
-crt/              crt0.c (entry point), ihulib.c (log, files, spawn)
+crt/              crt0.c (entry point), ihulib.c (log, files, spawn),
+                  divide.s (division, which the IHU 3.0's processor lacks)
 spec/             import specs: coredll / GLES2 / EGL (generated into lib/)
 runtime/ihuboot/  OpenIHU launcher started by the autostart hook
 runtime/qmlhost/  the QML host exe used as the view process of Qt tile apps
